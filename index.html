@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Around the World</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#10243f;--card:#1a3358;--snow:#f3f7fb;--mute:#b5c6dd;--gold:#ffc857;--red:#c8323c;--pine:#1f6b52}
+*{box-sizing:border-box;margin:0}
+body{background:var(--night);color:var(--snow);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;padding:32px 16px}
+main{max-width:960px;margin:auto}
+h1{font-size:clamp(2rem,6vw,3.5rem);font-weight:800;line-height:1.1;text-align:center}
+p{text-align:center;color:var(--mute)}
+#big{font-size:clamp(2.2rem,9vw,5.5rem);font-weight:800;color:var(--gold);text-align:center;font-variant-numeric:tabular-nums;margin:16px 0}
+#cane{height:14px;border-radius:7px;background:repeating-linear-gradient(45deg,var(--red) 0 14px,var(--snow) 14px 28px);margin:24px 0}
+input{display:block;width:100%;margin:24px 0 16px;padding:12px 16px;font:inherit;color:var(--snow);background:var(--card);border:2px solid var(--mute);border-radius:8px}
+input::placeholder{color:var(--mute)}
+ul{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+li{background:var(--card);border-radius:10px;padding:14px 16px;border-left:6px solid var(--red)}
+li.done{background:var(--pine);border-color:var(--gold)}
+li b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+li span{display:block;font-size:.85rem;color:var(--snow);opacity:.8}
+.flake{position:fixed;top:-20px;pointer-events:none;animation:fall linear infinite;opacity:.5}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media(prefers-reduced-motion:reduce){.flake{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>When does Christmas start?</h1>
+  <p id="sub"></p>
+  <div id="big" role="timer"></div>
+  <p id="status"></p>
+  <div id="cane"></div>
+  <input id="q" type="search" placeholder="Search for other places, like Mumbai, Hawaii or +3" aria-label="Search time zones">
+  <ul id="list"></ul>
+  <p id="none" hidden>No match. Try a nearby big city or an offset like +9.</p>
+</main>
+<script>
+// [UTC offset in hours during late December, places]
+const zones = [
+  [14,"Kiritimati (Christmas Island, Kiribati)"],[13.75,"Chatham Islands"],[13,"Auckland, Samoa, Tonga"],
+  [12,"Fiji, Marshall Islands"],[11,"Sydney, Melbourne, Solomon Islands"],[10.5,"Adelaide"],
+  [10,"Brisbane, Guam, Port Moresby"],[9.5,"Darwin"],[9,"Tokyo, Seoul"],[8.75,"Eucla, Australia"],
+  [8,"Beijing, Singapore, Manila, Perth"],[7,"Bangkok, Jakarta, Hanoi"],[6.5,"Yangon, Cocos Islands"],
+  [6,"Dhaka, Bishkek"],[5.75,"Kathmandu"],[5.5,"India, Sri Lanka"],[5,"Karachi, Tashkent"],
+  [4.5,"Kabul"],[4,"Dubai, Baku"],[3.5,"Tehran"],[3,"Moscow, Riyadh, Nairobi"],
+  [2,"Athens, Cairo, Johannesburg"],[1,"Paris, Berlin, Lagos"],[0,"London, Dublin, Accra"],
+  [-1,"Cape Verde, Azores"],[-2,"Nuuk, South Georgia"],[-3,"São Paulo, Buenos Aires, Santiago"],
+  [-3.5,"St. John’s, Newfoundland"],[-4,"Halifax, La Paz"],[-5,"New York, Toronto, Lima"],
+  [-6,"Chicago, Mexico City"],[-7,"Denver, Phoenix, Vancouver"],[-8,"Los Angeles, Seattle"],
+  [-9,"Anchorage"],[-9.5,"Marquesas Islands"],[-10,"Honolulu, Tahiti"],[-11,"American Samoa"],
+  [-12,"Baker Island"]
+];
+const main = [13,11,9,8,5.5,4,1,0,-3,-5,-8,-10];
+// Extra names you can search for, grouped by offset
+const more = {
+  13:"New Zealand,Wellington,Christchurch,Apia,Nuku’alofa", 12:"Suva,Tarawa",
+  11:"Canberra,Hobart,Nouméa,Vanuatu", 10:"Gold Coast,Cairns,Papua New Guinea",
+  9:"Japan,South Korea,Osaka", 8:"China,Hong Kong,Taipei,Taiwan,Kuala Lumpur,Philippines",
+  7:"Thailand,Vietnam,Cambodia,Ho Chi Minh City", 6:"Bangladesh",
+  5.75:"Nepal", 5.5:"Mumbai,Delhi,Bangalore,Kolkata,Colombo", 5:"Pakistan,Islamabad,Lahore,Maldives",
+  4.5:"Afghanistan", 4:"Abu Dhabi,UAE,Oman,Mauritius", 3.5:"Iran",
+  3:"Istanbul,Turkey,Doha,Qatar,Baghdad,Addis Ababa", 2:"Greece,South Africa,Egypt,Kyiv,Helsinki",
+  1:"France,Germany,Spain,Madrid,Italy,Rome,Amsterdam,Stockholm", 0:"UK,England,Ireland,Lisbon,Portugal,Reykjavik,Ghana",
+  "-3":"Brazil,Rio de Janeiro,Argentina,Chile,Uruguay", "-4":"Caracas,Puerto Rico,Manaus",
+  "-5":"USA,Washington,Boston,Miami,Ottawa,Montreal,Bogotá,Cuba", "-6":"Dallas,Houston,Winnipeg,Guatemala",
+  "-7":"Salt Lake City", "-8":"USA,San Francisco,Las Vegas", "-9":"Alaska", "-10":"Hawaii"
+};
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const clock = ms => {
+  const s = Math.ceil(ms/1000);
+  return `${Math.floor(s/86400)}d ${pad(Math.floor(s/3600)%24)}h ${pad(Math.floor(s/60)%60)}m ${pad(s%60)}s`;
+};
+const label = o => {
+  const a = Math.abs(o);
+  return `UTC${o<0?"−":"+"}${Math.floor(a)}:${pad(a%1*60)}`;
+};
+// Switch to next year once Christmas Day has ended everywhere
+let year = new Date().getUTCFullYear();
+if (Date.now() >= Date.UTC(year,11,26,12)) year++;
+
+const items = zones.map(([off,places]) => {
+  const start = Date.UTC(year,11,25) - off*3600000;
+  const li = document.createElement("li");
+  const when = new Date(start).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  li.innerHTML = `<span>${label(off)}</span><strong>${places}</strong><b></b><span>Your time: ${when}</span>`;
+  $("list").append(li);
+  li.hidden = !main.includes(off);
+  const names = `${places}, ${more[off] || ""}`.split(/, ?/).filter(Boolean);
+  return {li,off,places,names,start,time:li.querySelector("b"),code:`${label(off)} ${off>=0?"+":""}${off}`.toLowerCase()};
+});
+
+function tick(){
+  const now = Date.now();
+  if (now >= Date.UTC(year,11,26,12)) return location.reload();
+  const left = new Date(year,11,25) - now;
+  $("sub").textContent = `Counting down to midnight on 25 December ${year}, where you are`;
+  $("big").textContent = left>0 ? clock(left) : "Merry Christmas! 🎄";
+  let done = 0;
+  for (const z of items){
+    const d = z.start - now;
+    z.time.textContent = d>0 ? clock(d) : "It’s arrived! 🎅";
+    z.li.classList.toggle("done", d<=0);
+    if (d<=0) done++;
+  }
+  $("status").textContent = `Christmas has reached ${done} of ${items.length} time zones`;
+}
+// Accents don't matter when searching
+const plain = t => t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+$("q").oninput = e => {
+  const q = plain(e.target.value.trim());
+  let found = 0;
+  for (const z of items){
+    const hit = q && z.names.find(n => plain(n).includes(q));
+    z.li.hidden = q ? !(hit || z.code.includes(q)) : !main.includes(z.off);
+    z.li.querySelector("strong").textContent = hit && !plain(z.places).includes(q) ? `${hit} (with ${z.places})` : z.places;
+    if (!z.li.hidden) found++;
+  }
+  $("none").hidden = found > 0;
+};
+tick();
+setInterval(tick,1000);
+
+for (let i=0;i<30;i++){
+  const f = document.createElement("div");
+  f.className = "flake"; f.textContent = "❄"; f.ariaHidden = true;
+  f.style.cssText = `left:${Math.random()*98}%;font-size:${8+Math.random()*14}px;animation-duration:${8+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;
+  document.body.append(f);
+}
+</script>
+</body>
+</html>
