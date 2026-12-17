@@ -24,10 +24,34 @@ li span{display:block;font-size:.85rem;color:var(--snow);opacity:.8}
 .flake{position:fixed;top:-20px;pointer-events:none;animation:fall linear infinite;opacity:.5}
 @keyframes fall{to{transform:translateY(110vh)}}
 @media(prefers-reduced-motion:reduce){.flake{display:none}}
+body{background:linear-gradient(#081630,#10243f 60%,#1b3a66) fixed;padding-bottom:0}
+#lights{display:flex;justify-content:space-between;border-top:2px solid #456;margin:-32px -16px 24px;padding:0 8px}
+#lights i{width:10px;height:16px;border-radius:50%;background:var(--red);box-shadow:0 0 10px 2px currentColor;color:var(--red);animation:blink 2s infinite}
+#lights i:nth-child(3n+2){background:var(--gold);color:var(--gold);animation-delay:.6s}
+#lights i:nth-child(3n){background:#4fd08a;color:#4fd08a;animation-delay:1.2s}
+@keyframes blink{50%{opacity:.35}}
+#sleigh{height:48px;overflow:hidden;font-size:1.8rem;white-space:nowrap}
+#sleigh div{display:inline-block;animation:fly 14s linear infinite}
+@keyframes fly{from{transform:translateX(-200px)}to{transform:translateX(1000px)}}
+#santa{display:block;width:130px;margin:0 auto 8px}
+#scene{margin:40px -16px 0;background:var(--snow);border-radius:50% 50% 0 0/30px 30px 0 0;text-align:center;font-size:2.4rem;padding:16px 0;overflow:hidden;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#sleigh{display:none}#lights i{animation:none}}
 </style>
 </head>
 <body>
+<div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main>
+  <div id="sleigh" aria-hidden="true"><div>🦌🦌🦌🛷🎅🎁</div></div>
+  <svg id="santa" viewBox="0 0 120 120" role="img" aria-label="Santa Claus">
+    <circle cx="60" cy="62" r="30" fill="#f2c29b"/>
+    <path d="M28 62Q30 118 60 118T92 62Q78 82 60 74Q42 82 28 62Z" fill="#fff"/>
+    <path d="M27 46Q45 0 88 18Q108 28 104 52L90 46Z" fill="#c8323c"/>
+    <rect x="25" y="40" width="70" height="13" rx="6" fill="#fff"/>
+    <circle cx="104" cy="55" r="9" fill="#fff"/>
+    <circle cx="49" cy="61" r="3.5" fill="#222"/><circle cx="71" cy="61" r="3.5" fill="#222"/>
+    <circle cx="60" cy="71" r="6" fill="#e07a6f"/>
+    <path d="M60 76Q48 90 36 77Q48 72 60 76Q72 72 84 77Q72 90 60 76Z" fill="#e8eef5"/>
+  </svg>
   <h1>When does Christmas start?</h1>
   <p id="sub"></p>
   <div id="big" role="timer"></div>
@@ -37,6 +61,7 @@ li span{display:block;font-size:.85rem;color:var(--snow);opacity:.8}
   <ul id="list"></ul>
   <p id="none" hidden>No match. Try a nearby big city or an offset like +9.</p>
 </main>
+<div id="scene" aria-hidden="true">🎄 🎁 ⛄ 🎄 🦌 🎄 🎁 🎄</div>
 <script>
 // [UTC offset in hours during late December, places]
 const zones = [
