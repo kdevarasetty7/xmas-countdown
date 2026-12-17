@@ -20,7 +20,7 @@ Open `index.html` in a browser. There's nothing to install.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
-Your site will appear at `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`.
+Your site will appear at `https://kdevarasetty7.github.io/xmas-countdown/`.
 
 ## Add places or change offsets
 
@@ -32,6 +32,3 @@ Edit the script in `index.html`:
 
 Offsets are fixed to late-December values, including daylight saving. Update them if a country changes its clock rules.
 
-## Licence
-
-MIT. See [LICENSE](LICENSE).
